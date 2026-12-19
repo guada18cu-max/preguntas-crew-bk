@@ -1542,9 +1542,10 @@ button:hover {
 <div id="resumenRestaurante" class="card hidden">
   <h2>🏬 Resumen por Restaurante</h2>
   <p>Consultá los resultados de los asociados evaluados en el restaurante seleccionado.</p>
-  <div class="form-group">
-    <label for="filtroRestauranteResumen">Seleccionar restaurante</label>
-    <select id="filtroRestauranteResumen" onchange="renderizarResumenRestaurante()">
+  <div class="form-grid" style="margin-top:18px;">
+    <div class="form-group">
+      <label for="filtroRestauranteResumen">Seleccionar restaurante</label>
+      <select id="filtroRestauranteResumen" onchange="renderizarResumenRestaurante()">
 
 <option value="">Todos los locales</option>
 <option value="Bk Shop. del sol">Bk Shop. del sol</option>
@@ -1592,7 +1593,14 @@ button:hover {
 <option value="Bk Fdo. Zona Sur">Bk Fdo. Zona Sur</option>
 <option value="Bk Concepcion">Bk Concepcion</option>
 
-    </select>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="filtroMesRestauranteResumen">Filtrar por mes</label>
+      <select id="filtroMesRestauranteResumen" onchange="renderizarResumenRestaurante()">
+        <option value="">Todos los meses</option>
+      </select>
+    </div>
   </div>
   <div id="contenidoResumenRestaurante" aria-live="polite"><div class="empty">Seleccioná un restaurante para consultar sus resultados.</div></div>
   <div class="buttons"><button class="btn-secondary" onclick="volverMenuResumen()">← Volver a Resumen</button></div>
@@ -1601,6 +1609,12 @@ button:hover {
 <div id="resumenAsociado" class="card hidden">
     <h2>🔎 Resumen de Asociado</h2>
     <p style="text-align:center;margin-bottom:20px;">Consultá el historial individual y los conocimientos que necesitan refuerzo.</p>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label for="filtroMesAsociadoResumen">Filtrar evaluaciones por mes</label>
+      <select id="filtroMesAsociadoResumen" onchange="buscarResumenAsociado()">
+        <option value="">Todos los meses</option>
+      </select>
+    </div>
     <label for="busquedaAsociado">Nombre del asociado</label>
     <input id="busquedaAsociado" type="search" placeholder="Escribí el nombre del asociado..." oninput="buscarResumenAsociado()" style="width:100%;padding:12px;margin:12px 0 18px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box;">
     <div id="contenidoResumenAsociado" aria-live="polite"><div class="empty">Escribí un nombre para consultar sus evaluaciones.</div></div>
@@ -3756,6 +3770,63 @@ function normalizarNombre(valor) {
     return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim().replace(/\s+/g," ");
 }
 
+// Devuelve la clave YYYY-MM a partir de las fechas del historial.
+// Admite fechas ISO, yyyy-mm-dd y dd/mm/yyyy.
+function claveMesResumen(valor) {
+    if (valor === null || valor === undefined || valor === "") return "";
+    if (valor instanceof Date && !isNaN(valor)) {
+        return valor.getFullYear() + "-" + String(valor.getMonth() + 1).padStart(2, "0");
+    }
+    const texto = String(valor).trim();
+    let anio, mes;
+    let match = texto.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (match) {
+        anio = Number(match[1]); mes = Number(match[2]);
+    } else {
+        match = texto.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+        if (match) {
+            anio = Number(match[3]); mes = Number(match[2]);
+        } else {
+            const fecha = new Date(texto);
+            if (isNaN(fecha)) return "";
+            anio = fecha.getFullYear(); mes = fecha.getMonth() + 1;
+        }
+    }
+    if (!anio || mes < 1 || mes > 12) return "";
+    return anio + "-" + String(mes).padStart(2, "0");
+}
+
+function etiquetaMesResumen(clave) {
+    const [anio, mes] = clave.split("-").map(Number);
+    const fecha = new Date(Date.UTC(anio, mes - 1, 1));
+    return fecha.toLocaleDateString("es-PY", {month:"long", year:"numeric", timeZone:"UTC"})
+        .replace(/^./, letra => letra.toLocaleUpperCase("es-PY"));
+}
+
+function actualizarFiltrosMesResumen() {
+    const meses = [...new Set(registrosResumenAsociado
+        .map(e => claveMesResumen(e.fecha))
+        .filter(Boolean))]
+        .sort((a,b) => b.localeCompare(a));
+
+    [
+        document.getElementById("filtroMesRestauranteResumen"),
+        document.getElementById("filtroMesAsociadoResumen")
+    ].forEach(select => {
+        if (!select) return;
+        const seleccionado = select.value;
+        select.innerHTML = '<option value="">Todos los meses</option>';
+        meses.forEach(mes => {
+            const option = document.createElement("option");
+            option.value = mes;
+            option.textContent = etiquetaMesResumen(mes);
+            select.appendChild(option);
+        });
+        if (meses.includes(seleccionado)) select.value = seleccionado;
+    });
+}
+
+
 function ocultarVistasResumen() {
   ["inicio","evaluacion","resultado","dashboard","historial","menuResumen","resumenAsociado","resumenRestaurante"].forEach(id => document.getElementById(id).classList.add("hidden"));
 }
@@ -3784,7 +3855,11 @@ function renderizarResumenRestaurante() {
   const elegido = selector.value;
   const destino = document.getElementById("contenidoResumenRestaurante");
   if (!resumenAsociadoCargado) return;
-  const registros = elegido ? registrosResumenAsociado.filter(e => normalizarNombre(e.local) === normalizarNombre(elegido)) : registrosResumenAsociado;
+  const mesElegido = document.getElementById("filtroMesRestauranteResumen").value;
+  const registros = registrosResumenAsociado.filter(e =>
+    (!elegido || normalizarNombre(e.local) === normalizarNombre(elegido)) &&
+    (!mesElegido || claveMesResumen(e.fecha) === mesElegido)
+  );
   if (!registros.length) {
     destino.innerHTML = '<div class="empty">No hay evaluaciones registradas para esta selección.</div>';
     return;
@@ -3803,7 +3878,8 @@ function renderizarResumenRestaurante() {
   const puntajes = registros.map(e => convertirPuntaje(e.puntaje)).filter(Number.isFinite);
   const satisfactorias = puntajes.filter(p => p >= 80).length;
   const promedio = puntajes.length ? Math.round(puntajes.reduce((a,b)=>a+b,0)/puntajes.length)+'%' : '—';
-  let html = '<h3 style="margin-top:24px">📍 '+escaparResumen(elegido || 'Todos los restaurantes')+'</h3>';
+  const tituloMes = mesElegido ? etiquetaMesResumen(mesElegido) : "Todos los meses";
+  let html = '<h3 style="margin-top:24px">📍 '+escaparResumen(elegido || 'Todos los restaurantes')+' · '+escaparResumen(tituloMes)+'</h3>';
   html += '<div class="dashboard-grid">';
   [['👥','Asociados evaluados',asociados.size],['📝','Evaluaciones',registros.length],['📈','Promedio',promedio],['🟢','Satisfactorias (80% o más)',registros.length ? Math.round(satisfactorias / registros.length * 100)+'%' : '—']].forEach(([icono,titulo,valor])=>{
     html += '<div class="dashboard-card"><div class="dashboard-icon">'+icono+'</div><div class="dashboard-title">'+titulo+'</div><div class="dashboard-value">'+valor+'</div></div>';
@@ -3836,15 +3912,22 @@ function callbackResumenAsociado(data) {
     }
     registrosResumenAsociado = (data.evaluaciones || []).filter(esEvaluacionValida);
     resumenAsociadoCargado = true;
-    buscarResumenAsociado();
+
     const selector = document.getElementById("filtroRestauranteResumen");
     const existentes = new Set(Array.from(selector.options).map(o => normalizarNombre(o.value)));
-    [...new Set(registrosResumenAsociado.map(e => String(e.local || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).forEach(local=>{
-      if (!existentes.has(normalizarNombre(local))) {
-        const option = document.createElement('option'); option.value=local; option.textContent=local+' (histórico)'; selector.appendChild(option);
-        existentes.add(normalizarNombre(local));
-      }
-    });
+    [...new Set(registrosResumenAsociado.map(e => String(e.local || '').trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b,'es')).forEach(local=>{
+        if (!existentes.has(normalizarNombre(local))) {
+          const option = document.createElement('option');
+          option.value = local;
+          option.textContent = local + ' (histórico)';
+          selector.appendChild(option);
+          existentes.add(normalizarNombre(local));
+        }
+      });
+
+    actualizarFiltrosMesResumen();
+    buscarResumenAsociado();
     renderizarResumenRestaurante();
 }
 function fechaResumen(valor) {
@@ -3858,8 +3941,16 @@ function buscarResumenAsociado() {
     const nombre = normalizarNombre(document.getElementById("busquedaAsociado").value);
     const destino = document.getElementById("contenidoResumenAsociado");
     if (!nombre) { destino.innerHTML = '<div class="empty">Escribí un nombre para consultar sus evaluaciones.</div>'; return; }
-    const coincidencias = registrosResumenAsociado.filter(e => normalizarNombre(e.asociado).includes(nombre));
-    if (!coincidencias.length) { destino.innerHTML = '<div class="empty">No encontramos evaluaciones para ese nombre.</div>'; return; }
+    const mesElegido = document.getElementById("filtroMesAsociadoResumen").value;
+    const coincidencias = registrosResumenAsociado.filter(e =>
+        normalizarNombre(e.asociado).includes(nombre) &&
+        (!mesElegido || claveMesResumen(e.fecha) === mesElegido)
+    );
+    if (!coincidencias.length) {
+        const mesTexto = mesElegido ? " en " + etiquetaMesResumen(mesElegido) : "";
+        destino.innerHTML = '<div class="empty">No encontramos evaluaciones para ese nombre' + escaparResumen(mesTexto) + '.</div>';
+        return;
+    }
     const nombres = [...new Set(coincidencias.map(e => String(e.asociado).trim()))];
     if (new Set(coincidencias.map(e => normalizarNombre(e.asociado))).size > 1) {
         destino.innerHTML = '<p>Seleccioná un asociado:</p>' + nombres.map(n => '<button class="btn-secondary" style="margin:5px" onclick="seleccionarAsociadoResumen(decodeURIComponent(\''+encodeURIComponent(n)+'\'))">'+escaparResumen(n)+'</button>').join("");
@@ -3894,7 +3985,9 @@ function renderizarResumenAsociado(registros) {
         const fa = Date.parse(a.fecha), fb = Date.parse(b.fecha);
         return (Number.isFinite(fb)?fb:0)-(Number.isFinite(fa)?fa:0);
     });
-    let html = '<h3 style="margin-top:10px">👤 '+escaparResumen(registros[0].asociado)+'</h3>';
+    const mesSeleccionado = document.getElementById("filtroMesAsociadoResumen").value;
+    const tituloMes = mesSeleccionado ? etiquetaMesResumen(mesSeleccionado) : "Todos los meses";
+    let html = '<h3 style="margin-top:10px">👤 '+escaparResumen(registros[0].asociado)+' · '+escaparResumen(tituloMes)+'</h3>';
     html += '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:18px 0">';
     [['Evaluaciones',registros.length],['Promedio',promedio],['Satisfactorias (80% o más)',satisfactorias]].forEach(([titulo,valor]) => {
         html += '<div style="flex:1;min-width:125px;padding:15px;background:#f7f7f7;border-radius:10px;text-align:center"><strong style="font-size:24px">'+valor+'</strong><div>'+titulo+'</div></div>';
