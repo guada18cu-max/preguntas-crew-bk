@@ -926,7 +926,7 @@ button:hover {
                 Categoría
             </label>
 
-            <select id="categoria">
+            <select id="categoria" onchange="actualizarNivelPreguntas()">
 
                 <option value="">
 
@@ -934,6 +934,20 @@ button:hover {
 
                 </option>
 
+            </select>
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>Nivel de preguntas</label>
+
+            <select id="nivelPreguntas">
+                <option value="">Seleccione un nivel</option>
+                <option value="Inicial">Inicial</option>
+                <option value="Intermedio">Intermedio</option>
+                <option value="Experto">Experto</option>
             </select>
 
         </div>
@@ -1907,8 +1921,23 @@ function cargarCategorias() {
 
     });
 
+    actualizarNivelPreguntas();
+
 }
 
+function actualizarNivelPreguntas() {
+    const categoria = document.getElementById("categoria").value;
+    const selectorNivel = document.getElementById("nivelPreguntas");
+    const esGerencial = normalizarNombre(categoria) === "gerencial";
+
+    if (esGerencial) {
+        selectorNivel.value = "Experto";
+        selectorNivel.disabled = true;
+    } else {
+        selectorNivel.disabled = false;
+        if (!selectorNivel.value) selectorNivel.value = "";
+    }
+}
 
 
 /* =========================================
@@ -1945,6 +1974,8 @@ function iniciarEvaluacion() {
         document.getElementById("categoria")
         .value;
 
+    actualizarNivelPreguntas();
+    const nivelPreguntas = document.getElementById("nivelPreguntas").value;
 
     const cantidad =
         Number(
@@ -1959,7 +1990,8 @@ function iniciarEvaluacion() {
         !local ||
         !puesto ||
         !evaluador ||
-        !categoria
+        !categoria ||
+        !nivelPreguntas
     ) {
 
 
@@ -1974,8 +2006,9 @@ function iniciarEvaluacion() {
 
 
     const disponibles =
-        preguntas.filter(
-            p => p.categoria === categoria
+        preguntas.filter(p =>
+            normalizarNombre(p.categoria) === normalizarNombre(categoria) &&
+            normalizarNombre(p.nivel) === normalizarNombre(nivelPreguntas)
         );
 
 
@@ -2022,6 +2055,7 @@ function iniciarEvaluacion() {
         puesto,
         evaluador,
         categoria,
+        nivelPreguntas,
         cantidad
 
     };
@@ -2510,6 +2544,9 @@ function guardarEvaluacion(
 
         categoria:
             datosEvaluacion.categoria,
+
+        nivelPreguntas:
+            datosEvaluacion.nivelPreguntas,
 
 
         detalle:
@@ -3542,7 +3579,9 @@ function callbackHistorial(data) {
 
             <th>Puntaje</th>
 
-            <th>Nivel</th>
+            <th>Desempeño</th>
+
+            <th>Nivel de preguntas</th>
 
         </tr>
 
@@ -3690,7 +3729,11 @@ function callbackHistorial(data) {
                 </td>
 
                 <td>
-                    ${e.nivel}
+                    ${e.nivel || "—"}
+                </td>
+
+                <td>
+                    ${e.nivelPreguntas || "—"}
                 </td>
 
             </tr>
@@ -3890,6 +3933,15 @@ function renderizarResumenRestaurante() {
     html += '<tr><td>'+escaparResumen(a.nombre)+'</td><td>'+a.registros+'</td><td>'+prom+'</td><td>'+a.satisfactorias+'</td></tr>';
   });
   html += '</tbody></table></div>';
+  const niveles = ["Inicial", "Intermedio", "Experto"];
+  html += '<h3 style="margin-top:25px">📚 Evaluaciones por nivel</h3><div style="overflow-x:auto"><table class="history-table"><thead><tr><th>Nivel</th><th>Evaluaciones</th><th>Promedio</th></tr></thead><tbody>';
+  niveles.forEach(nivel => {
+    const delNivel = registros.filter(e => normalizarNombre(e.nivelPreguntas) === normalizarNombre(nivel));
+    const ps = delNivel.map(e => convertirPuntaje(e.puntaje)).filter(Number.isFinite);
+    const promNivel = ps.length ? Math.round(ps.reduce((a,b)=>a+b,0)/ps.length)+'%' : '—';
+    html += '<tr><td>'+nivel+'</td><td>'+delNivel.length+'</td><td>'+promNivel+'</td></tr>';
+  });
+  html += '</tbody></table></div>';
   destino.innerHTML = html;
 }
 
@@ -3994,8 +4046,8 @@ function renderizarResumenAsociado(registros) {
     });
     const ingresos = registros.map(e => String(e.fechaIngreso || '').trim()).filter(Boolean);
     html += '<p><strong>Fecha de ingreso:</strong> '+(ingresos.length ? fechaResumen(ingresos[0]) : 'No registrada')+'</p>';
-    html += '<h3>📋 Historial individual</h3><div style="overflow-x:auto"><table class="history-table"><thead><tr><th>Fecha</th><th>Fecha de ingreso</th><th>Local</th><th>Puesto</th><th>Categoría</th><th>Correctas</th><th>Incorrectas</th><th>Puntaje</th><th>Nivel</th></tr></thead><tbody>';
-    ordenados.forEach(e => { const p = convertirPuntaje(e.puntaje); html += '<tr>'+[fechaResumen(e.fecha),fechaResumen(e.fechaIngreso),escaparResumen(e.local),escaparResumen(e.puesto),escaparResumen(e.categoria),escaparResumen(e.correctas),escaparResumen(e.incorrectas),Number.isFinite(p)?Math.round(p)+'%':'—',escaparResumen(e.nivel)].map(v => '<td>'+v+'</td>').join('')+'</tr>'; });
+    html += '<h3>📋 Historial individual</h3><div style="overflow-x:auto"><table class="history-table"><thead><tr><th>Fecha</th><th>Fecha de ingreso</th><th>Local</th><th>Puesto</th><th>Categoría</th><th>Correctas</th><th>Incorrectas</th><th>Puntaje</th><th>Desempeño</th><th>Nivel de preguntas</th></tr></thead><tbody>';
+    ordenados.forEach(e => { const p = convertirPuntaje(e.puntaje); html += '<tr>'+[fechaResumen(e.fecha),fechaResumen(e.fechaIngreso),escaparResumen(e.local),escaparResumen(e.puesto),escaparResumen(e.categoria),escaparResumen(e.correctas),escaparResumen(e.incorrectas),Number.isFinite(p)?Math.round(p)+'%':'—',escaparResumen(e.nivel),escaparResumen(e.nivelPreguntas || '—')].map(v => '<td>'+v+'</td>').join('')+'</tr>'; });
     html += '</tbody></table></div><h3 style="margin-top:25px">🚨 Conocimientos a reforzar</h3>';
     const lista = [...errores.values()].sort((a,b)=>b.cantidad-a.cantidad);
     if (!lista.length) html += '<p>No hay respuestas incorrectas detalladas en los registros disponibles.</p>';
