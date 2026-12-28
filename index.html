@@ -961,14 +961,6 @@ button:hover {
 
             <select id="cantidad">
 
-                <option value="5">
-                    5 preguntas
-                </option>
-
-                <option value="10">
-                    10 preguntas
-                </option>
-
                 <option value="15">
                     15 preguntas
                 </option>
@@ -1164,27 +1156,6 @@ button:hover {
             <div
                 class="dashboard-value"
                 id="promedioGeneral">
-
-                —
-
-            </div>
-
-        </div>
-
-
-        <div class="dashboard-card">
-
-            <div class="dashboard-icon">
-                🟢
-            </div>
-
-            <div class="dashboard-title">
-                Satisfactorias (80% o más)
-            </div>
-
-            <div
-                class="dashboard-value"
-                id="satisfactorioSuperior">
 
                 —
 
@@ -1656,7 +1627,7 @@ button:hover {
 ========================================= */
 
 const URL_SCRIPT =
-"https://script.google.com/macros/s/AKfycbxPq2erqKVpM6x85fQg0maTr_tgdTZCOWs_8HV9C8X2UGnUgfzycwHNbd29wNd922w7/exec";
+"https://script.google.com/macros/s/AKfycbzwKYgwXk1HUl8VHWI2tcxq2SYB0faIAEEx4dHCiwY4lTL2DRvXsvsPsDkaBJNUw8mBTw/exec";
 
 
 /* =========================================
@@ -2701,11 +2672,6 @@ function mostrarDashboard() {
         "Cargando...";
 
 
-    document.getElementById("satisfactorioSuperior")
-        .innerText =
-        "Cargando...";
-
-
     const script =
         document.createElement("script");
 
@@ -2758,13 +2724,6 @@ function callbackDashboard(data, desdeFiltro = false) {
 
         document.getElementById(
             "promedioGeneral"
-        )
-            .innerText =
-            "—";
-
-
-        document.getElementById(
-            "satisfactorioSuperior"
         )
             .innerText =
             "—";
@@ -2898,57 +2857,6 @@ function callbackDashboard(data, desdeFiltro = false) {
 
 
 
-    /* ================================
-       SATISFACTORIO O SUPERIOR
-    ================================= */
-
-    let satisfactorios = 0;
-
-
-    evaluaciones.forEach(e => {
-
-
-        const puntaje =
-            convertirPuntaje(
-                e.puntaje
-            );
-
-
-        if (
-
-            !isNaN(puntaje) &&
-            puntaje >= 80
-
-        ) {
-
-            satisfactorios++;
-
-        }
-
-    });
-
-
-    const porcentajeSatisfactorio =
-        totalEvaluaciones > 0
-
-            ? (
-                satisfactorios /
-                totalEvaluaciones
-            ) * 100
-
-            : 0;
-
-
-    document.getElementById(
-        "satisfactorioSuperior"
-    )
-        .innerText =
-        Math.round(
-            porcentajeSatisfactorio
-        ) + "%";
-
-
-
     /* =========================================
        RESULTADOS POR LOCAL
     ========================================= */
@@ -2980,9 +2888,7 @@ function callbackDashboard(data, desdeFiltro = false) {
 
                 sumaPuntajes: 0,
 
-                evaluacionesConPuntaje: 0,
-
-                satisfactorias: 0
+                evaluacionesConPuntaje: 0
 
             };
 
@@ -3010,14 +2916,6 @@ function callbackDashboard(data, desdeFiltro = false) {
             locales[local]
                 .evaluacionesConPuntaje++;
 
-
-            if (puntaje >= 80) {
-
-                locales[local]
-                    .satisfactorias++;
-
-            }
-
         }
 
     });
@@ -3036,8 +2934,6 @@ function callbackDashboard(data, desdeFiltro = false) {
                     <th>Evaluaciones</th>
 
                     <th>Promedio</th>
-
-                    <th>Satisfactorias (80% o más)</th>
 
                 </tr>
 
@@ -3064,17 +2960,6 @@ function callbackDashboard(data, desdeFiltro = false) {
                 : 0;
 
 
-        const porcentajeSatisfactorioLocal =
-            datos.evaluaciones > 0
-
-                ? (
-                    datos.satisfactorias /
-                    datos.evaluaciones
-                ) * 100
-
-                : 0;
-
-
         htmlLocales += `
 
             <tr>
@@ -3095,12 +2980,6 @@ function callbackDashboard(data, desdeFiltro = false) {
                             promedioLocal
                         )}%
                     </strong>
-                </td>
-
-                <td>
-                    ${Math.round(
-                        porcentajeSatisfactorioLocal
-                    )}%
                 </td>
 
             </tr>
@@ -3186,9 +3065,7 @@ function callbackDashboard(data, desdeFiltro = false) {
 
                 sumaPuntajes: 0,
 
-                evaluacionesConPuntaje: 0,
-
-                satisfactorias: 0
+                evaluacionesConPuntaje: 0
 
             };
 
@@ -3216,14 +3093,6 @@ function callbackDashboard(data, desdeFiltro = false) {
             categorias[categoria]
                 .evaluacionesConPuntaje++;
 
-
-            if (puntaje >= 80) {
-
-                categorias[categoria]
-                    .satisfactorias++;
-
-            }
-
         }
 
     });
@@ -3242,8 +3111,6 @@ function callbackDashboard(data, desdeFiltro = false) {
                     <th>Evaluaciones</th>
 
                     <th>Promedio</th>
-
-                    <th>Satisfactorias (80% o más)</th>
 
                 </tr>
 
@@ -3271,17 +3138,6 @@ function callbackDashboard(data, desdeFiltro = false) {
                     : 0;
 
 
-            const porcentajeSatisfactorioCategoria =
-                datos.evaluaciones > 0
-
-                    ? (
-                        datos.satisfactorias /
-                        datos.evaluaciones
-                    ) * 100
-
-                    : 0;
-
-
             htmlCategorias += `
 
                 <tr>
@@ -3302,12 +3158,6 @@ function callbackDashboard(data, desdeFiltro = false) {
                                 promedioCategoria
                             )}%
                         </strong>
-                    </td>
-
-                    <td>
-                        ${Math.round(
-                            porcentajeSatisfactorioCategoria
-                        )}%
                     </td>
 
                 </tr>
@@ -3912,25 +3762,24 @@ function renderizarResumenRestaurante() {
     const nombre = String(e.asociado || "").trim();
     const clave = normalizarNombre(nombre);
     if (!clave) return;
-    if (!asociados.has(clave)) asociados.set(clave, {nombre, registros:0, puntajes:[], satisfactorias:0});
+    if (!asociados.has(clave)) asociados.set(clave, {nombre, registros:0, puntajes:[]});
     const a = asociados.get(clave);
     a.registros++;
     const p = convertirPuntaje(e.puntaje);
-    if (Number.isFinite(p)) { a.puntajes.push(p); if (p >= 80) a.satisfactorias++; }
+    if (Number.isFinite(p)) a.puntajes.push(p);
   });
   const puntajes = registros.map(e => convertirPuntaje(e.puntaje)).filter(Number.isFinite);
-  const satisfactorias = puntajes.filter(p => p >= 80).length;
   const promedio = puntajes.length ? Math.round(puntajes.reduce((a,b)=>a+b,0)/puntajes.length)+'%' : '—';
   const tituloMes = mesElegido ? etiquetaMesResumen(mesElegido) : "Todos los meses";
   let html = '<h3 style="margin-top:24px">📍 '+escaparResumen(elegido || 'Todos los restaurantes')+' · '+escaparResumen(tituloMes)+'</h3>';
   html += '<div class="dashboard-grid">';
-  [['👥','Asociados evaluados',asociados.size],['📝','Evaluaciones',registros.length],['📈','Promedio',promedio],['🟢','Satisfactorias (80% o más)',registros.length ? Math.round(satisfactorias / registros.length * 100)+'%' : '—']].forEach(([icono,titulo,valor])=>{
+  [['👥','Asociados evaluados',asociados.size],['📝','Evaluaciones',registros.length],['📈','Promedio',promedio]].forEach(([icono,titulo,valor])=>{
     html += '<div class="dashboard-card"><div class="dashboard-icon">'+icono+'</div><div class="dashboard-title">'+titulo+'</div><div class="dashboard-value">'+valor+'</div></div>';
   });
-  html += '</div><h3>👥 Asociados evaluados</h3><div style="overflow-x:auto"><table class="history-table"><thead><tr><th>Asociado</th><th>Evaluaciones</th><th>Promedio</th><th>Satisfactorias (80% o más)</th></tr></thead><tbody>';
+  html += '</div><h3>👥 Asociados evaluados</h3><div style="overflow-x:auto"><table class="history-table"><thead><tr><th>Asociado</th><th>Evaluaciones</th><th>Promedio</th></tr></thead><tbody>';
   [...asociados.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).forEach(a=>{
     const prom = a.puntajes.length ? Math.round(a.puntajes.reduce((x,y)=>x+y,0)/a.puntajes.length)+'%' : '—';
-    html += '<tr><td>'+escaparResumen(a.nombre)+'</td><td>'+a.registros+'</td><td>'+prom+'</td><td>'+a.satisfactorias+'</td></tr>';
+    html += '<tr><td>'+escaparResumen(a.nombre)+'</td><td>'+a.registros+'</td><td>'+prom+'</td></tr>';
   });
   html += '</tbody></table></div>';
   const niveles = ["Inicial", "Intermedio", "Experto"];
@@ -4018,7 +3867,6 @@ function renderizarResumenAsociado(registros) {
     const destino = document.getElementById("contenidoResumenAsociado");
     const puntajes = registros.map(e => convertirPuntaje(e.puntaje)).filter(n => Number.isFinite(n));
     const promedio = puntajes.length ? Math.round(puntajes.reduce((a,b) => a+b,0)/puntajes.length) + "%" : "—";
-    const satisfactorias = puntajes.filter(n => n >= 80).length;
     const errores = new Map();
     registros.forEach(e => {
         const detalle = String(e.detalle || "");
@@ -4041,7 +3889,7 @@ function renderizarResumenAsociado(registros) {
     const tituloMes = mesSeleccionado ? etiquetaMesResumen(mesSeleccionado) : "Todos los meses";
     let html = '<h3 style="margin-top:10px">👤 '+escaparResumen(registros[0].asociado)+' · '+escaparResumen(tituloMes)+'</h3>';
     html += '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:18px 0">';
-    [['Evaluaciones',registros.length],['Promedio',promedio],['Satisfactorias (80% o más)',satisfactorias]].forEach(([titulo,valor]) => {
+    [['Evaluaciones',registros.length],['Promedio',promedio]].forEach(([titulo,valor]) => {
         html += '<div style="flex:1;min-width:125px;padding:15px;background:#f7f7f7;border-radius:10px;text-align:center"><strong style="font-size:24px">'+valor+'</strong><div>'+titulo+'</div></div>';
     });
     const ingresos = registros.map(e => String(e.fechaIngreso || '').trim()).filter(Boolean);
